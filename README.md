@@ -1,10 +1,18 @@
 # RitsuDeathCompat
 
-《杀戮尖塔 2》联机阵亡兼容补丁。用于缓解启用 RitsuLib 后玩家阵亡时的回合卡死，并改善连续出牌时的本机反馈。房主或客户端都可以单独安装，队友无需安装本补丁。
+《杀戮尖塔 2》联机阵亡兼容补丁。用于缓解启用 RitsuLib 后玩家阵亡时的回合卡死，改善本机连续出牌反馈，并减少房主广播出牌确认前的等待。**房主可单独安装，队友无需安装本补丁。**
 
-**[下载 v1.2.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.2.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+**[下载 v1.3.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.3.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
 
-## v1.2.0 出牌反馈
+## v1.3.0 房主端出牌优化
+
+1. 房主收到请求后，先检查调试日志级别。关闭相应日志时，省去请求处理、入队广播和 Steam 发送前为日志查询卡牌、构造字符串的开销。
+2. 当房主通过 Steam 广播出牌确认时，使用 [ReliableNoNagle](https://github.com/ValveSoftware/GameNetworkingSockets/blob/master/include/steam/steamnetworkingtypes.h#L916-L928)，让 Steam 尽快发送，减少等待小包合并的时间。仍使用原版可靠通道，由游戏决定接收人、内容和发送顺序。
+3. 队友仍需等房主确认才能结算。补丁不会提前执行、代发确认或改变回合条件。队友发往房主的请求、网络线路和队友本地画面不受本机补丁控制。
+
+只有安装补丁的玩家担任房主时，队友才可能受益于这项优化。实际改善取决于等待发生在哪一端。Steam 仍可能受网络拥塞和发送队列影响，详见 [Steamworks 发送说明](https://partner.steamgames.com/doc/api/ISteamnetworkingSockets#FlushMessagesOnConnection)。
+
+## 保留 v1.2.0 本机出牌反馈
 
 - **客户端**提交出牌后，待房主确认的牌会立即缩小，按提交顺序排开。此时可以按原版允许的操作继续出牌。收到确认后由游戏接管，取消时走原版回手流程。
 - **房主和客户端**每次重排手牌只读取一次可见手牌列表，加快卡牌移动，将出牌队列的位置、缩放和透明度动画从 350 毫秒缩短到 120 毫秒。
@@ -25,14 +33,15 @@ mods/
     └── RitsuDeathCompat.json
 ```
 
-在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面两条记录，可分别确认阵亡兼容和出牌界面补丁已加载。
+在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面三条记录，可分别确认阵亡兼容、出牌界面和房主端优化已加载。
 
 ```text
-[RitsuDeathCompat] 1.2.0 installed for Host/Client
-[RitsuDeathCompat] 1.2.0 local card feedback installed
+[RitsuDeathCompat] 1.3.0 installed for Host/Client
+[RitsuDeathCompat] 1.3.0 local card feedback installed
+[RitsuDeathCompat] 1.3.0 host card relay installed
 ```
 
-关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.1.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.1.0.zip)。
+关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.2.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.2.0.zip)。
 
 ## 阵亡兼容与验证范围
 
@@ -40,7 +49,7 @@ mods/
 
 补丁只作用于本机，无法替卡住的队友发回合确认。其他模组及游戏版本仍需满足原版联机要求。
 
-已用上述版本的游戏和 RitsuLib 程序集离线核对界面补丁、动画参数、手牌列表复用和阵亡清牌逻辑。在模拟三人联机中，回合等待全部三人确认后才继续。尚未验证实际画面和多机联机表现。
+已用上述版本的游戏和 RitsuLib 程序集离线核对界面补丁和阵亡清牌逻辑。模拟三次连续出牌时，每次都先广播一次再本地入队。模拟发送失败后，下一次普通发送仍使用原有参数。模拟三人战斗中，回合等待全部三人确认后才继续。尚未实测多机 Steam 联机的延迟、画面和同步表现。
 
 ## 从源码构建
 
@@ -50,4 +59,4 @@ mods/
 dotnet build .\RitsuDeathCompat.csproj -c Release -p:GameDir="D:\SteamLibrary\steamapps\common\Slay the Spire 2"
 ```
 
-从 `bin/Release/net9.0/` 取出上面列出的 DLL 和 JSON。构建引用游戏目录内的 `sts2.dll`、`0Harmony.dll` 和 `GodotSharp.dll`，安装包不包含这些依赖。
+从 `bin/Release/net9.0/` 取出上面列出的 DLL 和 JSON。构建引用游戏目录内的 `sts2.dll`、`0Harmony.dll`、`GodotSharp.dll` 和 `Steamworks.NET.dll`，安装包不包含这些依赖。
