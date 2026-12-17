@@ -1,8 +1,14 @@
 # RitsuDeathCompat
 
-《杀戮尖塔 2》联机阵亡兼容补丁。用于缓解启用 RitsuLib 后，玩家阵亡时战斗无法进入下一回合的问题。保留 RitsuLib 和依赖它的模组。
+《杀戮尖塔 2》联机阵亡兼容补丁。用于缓解启用 RitsuLib 后玩家阵亡时的回合卡死，并改善连续出牌时的本机反馈。房主或客户端都可以单独安装，队友无需安装本补丁。
 
-**[下载 v1.1.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.1.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+**[下载 v1.2.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.2.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+
+## v1.2.0 出牌反馈
+
+- **客户端**提交出牌后，待房主确认的牌会立即缩小，按提交顺序排开。此时可以按原版允许的操作继续出牌。收到确认后由游戏接管，取消时走原版回手流程。
+- **房主和客户端**每次重排手牌只读取一次可见手牌列表，加快卡牌移动，将出牌队列的位置、缩放和透明度动画从 350 毫秒缩短到 120 毫秒。
+- 缩小的牌表示已提交。能量、伤害、随机数和出牌顺序仍由原版处理。补丁不重复发包、不跳过确认，也不会降低 Steam 网络延迟。
 
 ## 安装与升级
 
@@ -19,17 +25,22 @@ mods/
     └── RitsuDeathCompat.json
 ```
 
-打开 `%APPDATA%\SlayTheSpire2\logs\godot.log`，搜索 `[RitsuDeathCompat] 1.1.0 installed` 即可确认加载。关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。
+在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面两条记录，可分别确认阵亡兼容和出牌界面补丁已加载。
 
-## 作用范围
+```text
+[RitsuDeathCompat] 1.2.0 installed for Host/Client
+[RitsuDeathCompat] 1.2.0 local card feedback installed
+```
 
-房主和队友均可单独安装。补丁只改变本机的回调执行路径，不能替其他玩家发送回合确认，也不调整网络传输、存档或角色数值。
+关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.1.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.1.0.zip)。
 
-多人战斗中，补丁在阵亡和回合交接相关方法中绕过 RitsuLib 的监听器筛选和空回调跳过逻辑，保留原有等待、玩家选择和事件通知。单人模式沿用 RitsuLib 的处理方式。
+## 阵亡兼容与验证范围
 
-**v1.1.0** 将移牌兼容处理限定在玩家阵亡清牌期间，包括延后执行的清牌。平时出牌、抽牌和弃牌继续使用 RitsuLib 的优化，避免每次移动卡牌时都遍历完整的监听器列表。网络延迟造成的出牌等待仍然存在。
+多人战斗中，阵亡和回合交接相关方法执行完整的监听器回调。保留 v1.1.0 的处理方式，只有阵亡清牌时才对移牌事件恢复完整回调，普通出牌、抽牌和弃牌继续使用 RitsuLib 的优化。单人模式保持原有行为。
 
-已在游戏和 RitsuLib 的实际程序集上离线验证房主、客户端和单人模式的回调分流与回合确认逻辑。v1.1.0 尚未完成真实多机联机验证。
+补丁只作用于本机，无法替卡住的队友发回合确认。其他模组及游戏版本仍需满足原版联机要求。
+
+已用上述版本的游戏和 RitsuLib 程序集离线核对界面补丁、动画参数、手牌列表复用和阵亡清牌逻辑。在模拟三人联机中，回合等待全部三人确认后才继续。尚未验证实际画面和多机联机表现。
 
 ## 从源码构建
 

@@ -14,7 +14,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
 
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace RitsuDeathCompat;
 
@@ -67,10 +67,20 @@ public static class Entry
     {
         var result = Install();
         if (result.Count == 0)
-            Log.Warn("[RitsuDeathCompat] No matching RitsuLib dispatch optimizations found. Inactive.");
+            Log.Warn("[RitsuDeathCompat] No matching RitsuLib dispatch optimizations found for death cleanup.");
         else
-            Log.Info("[RitsuDeathCompat] 1.1.0 installed for Host/Client. Pile fallback: death cleanup only. " +
+            Log.Info("[RitsuDeathCompat] 1.2.0 installed for Host/Client. Pile fallback: death cleanup only. " +
                      string.Join(", ", result.Select(x => x.Key + "=" + x.Value)));
+
+        try
+        {
+            ClientFeedback.Install(new Harmony(Id));
+            Log.Info("[RitsuDeathCompat] 1.2.0 local card feedback installed.");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("[RitsuDeathCompat] Card UI patch incomplete. " + ex.Message);
+        }
     }
 
     internal static Dictionary<string, int> Install()
@@ -152,7 +162,7 @@ public static class Entry
         return code;
     }
 
-    private static bool Multiplayer =>
+    internal static bool Multiplayer =>
         RunManager.Instance?.NetService?.Type is NetGameType.Host or NetGameType.Client;
 
     private static bool ShouldSkip(AbstractModel model, int slot) =>

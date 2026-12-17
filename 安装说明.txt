@@ -1,4 +1,4 @@
-RitsuLib 联机阵亡兼容补丁 1.1.0
+RitsuLib 联机阵亡兼容补丁 1.2.0
 
 适配环境为 Windows 版《杀戮尖塔 2》v0.115.0 和 RitsuLib 0.6.23。
 
@@ -9,13 +9,19 @@ RitsuLib 联机阵亡兼容补丁 1.1.0
 4. 由原房主继续多人存档。只需重启安装补丁或更改模组勾选的电脑上的游戏。
 
 生效标志
-在 %APPDATA%\SlayTheSpire2\logs\godot.log 中搜索 [RitsuDeathCompat] 1.1.0 installed。
+在 %APPDATA%\SlayTheSpire2\logs\godot.log 中查找以下两条加载记录。
+[RitsuDeathCompat] 1.2.0 installed for Host/Client
+[RitsuDeathCompat] 1.2.0 local card feedback installed
 如果 RitsuLib 关闭，补丁不会接管任何方法。联机时每台电脑独立处理阵亡并发出确认。若队友的客户端卡在结算中，本机补丁无法替它完成结算。
 
-补丁处理范围
+出牌反馈
+客户端提交出牌后，待房主确认的牌会缩小排开。可按原版规则继续出牌。缩小只表示已提交，能量、伤害、随机数和出牌顺序以原版同步为准。
+房主和客户端均减少手牌重排时的重复读取，加快手牌移动，入队动画从 350 毫秒缩短到 120 毫秒。队友无需安装本补丁。
+
+阵亡兼容
 联机时，在阵亡和回合交接时保留完整回调。移牌回调只在阵亡清牌过程中切换为完整回调。
 普通出牌、抽牌和弃牌保留 RitsuLib 原有优化。单人模式保持原有逻辑。
-本补丁不修改 Steam 连接、房主确认机制或存档，无法消除网络延迟。1.1.0 已离线验证，真实联机表现待确认。
+本补丁不修改 Steam 连接、房主确认机制或存档，无法消除网络延迟。1.2.0 已离线验证，实际画面和多机联机表现待确认。
 
 移除
 退出游戏后删除 mods\RitsuDeathCompat 文件夹，或在模组列表关闭本补丁后重启。无需更改原版 RitsuLib 或存档。
