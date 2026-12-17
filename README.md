@@ -2,7 +2,14 @@
 
 《杀戮尖塔 2》联机阵亡兼容补丁。用于缓解启用 RitsuLib 后玩家阵亡时的回合卡死，改善本机连续出牌反馈，并减少房主广播出牌确认前的等待。**房主可单独安装，队友无需安装本补丁。**
 
-**[下载 v1.4.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.4.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+**[下载 v1.5.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.5.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+
+## v1.5.0 客户端出牌
+
+- 你加入别人房间时，本机通过 Steam 发出的出牌请求使用 `ReliableNoNagle`，减少等待合包的时间。房主和其他玩家无需安装。不会尝试跳过房主确认或重复发包。
+- 客户端的入队动画从 120 毫秒缩短到 80 毫秒。多人模式省去三类重复的队列轮询和空队列日志，保留警告与错误。使用 `-log` 或 `--verbose` 启动时保留详细轮询日志。
+- 在 `[RitsuDeathCompat.Net]` 中看 `ackMs` 和 `acks`。前者是本机开始发送出牌请求到本机处理对应入队确认的平均值/峰值，单位为毫秒。后者是本次统计匹配的确认数。只统计本机玩家、同一卡牌战斗编号与目标、30 秒内收到且能匹配原请求的确认。计时不包含后续排队、执行和动画，也不能单独代表房主处理时间。
+- 已在本机程序集上离线验证连续出牌、确认匹配和发送异常恢复。未实测多机提速或联机同步。
 
 ## v1.4.0 收包优化与延迟定位
 
@@ -34,7 +41,7 @@ Steam 收包和游戏分发消息时，先检查日志级别，省去未启用�
 ## 保留 v1.2.0 本机出牌反馈
 
 - **客户端**提交出牌后，待房主确认的牌会立即缩小，按提交顺序排开。此时可以按原版允许的操作继续出牌。收到确认后由游戏接管，取消时走原版回手流程。
-- **房主和客户端**每次重排手牌只读取一次可见手牌列表，加快卡牌移动，将出牌队列的位置、缩放和透明度动画从 350 毫秒缩短到 120 毫秒。
+- **房主和客户端**每次重排手牌只读取一次可见手牌列表，加快卡牌移动，将出牌队列的位置、缩放和透明度动画从 350 毫秒缩短到房主 120 毫秒、客户端 80 毫秒。
 - 缩小的牌表示已提交。能量、伤害、随机数和出牌顺序仍由原版处理。补丁不重复发包、不跳过确认，也不会降低 Steam 网络延迟。
 
 ## 安装与升级
@@ -52,16 +59,17 @@ mods/
     └── RitsuDeathCompat.json
 ```
 
-在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面四条记录，可分别确认阵亡兼容、出牌界面、房主端优化和收包计时已加载。
+在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面五条记录，可分别确认阵亡兼容、出牌界面、房主端优化、收包计时和客户端请求优化已加载。
 
 ```text
-[RitsuDeathCompat] 1.4.0 installed for Host/Client
-[RitsuDeathCompat] 1.4.0 local card feedback installed
-[RitsuDeathCompat] 1.4.0 host card relay installed
-[RitsuDeathCompat] 1.4.0 Steam receive timing installed
+[RitsuDeathCompat] 1.5.0 installed for Host/Client
+[RitsuDeathCompat] 1.5.0 local card feedback installed
+[RitsuDeathCompat] 1.5.0 host card relay installed
+[RitsuDeathCompat] 1.5.0 Steam receive timing installed
+[RitsuDeathCompat] 1.5.0 client card requests installed
 ```
 
-关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.3.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.3.0.zip)。
+关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.4.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.4.0.zip)。
 
 ## 阵亡兼容与验证范围
 

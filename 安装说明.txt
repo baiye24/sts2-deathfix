@@ -1,4 +1,4 @@
-RitsuLib 联机阵亡兼容补丁 1.4.0
+RitsuLib 联机阵亡兼容补丁 1.5.0
 
 适配环境为 Windows 版《杀戮尖塔 2》v0.115.0 和 RitsuLib 0.6.23。
 
@@ -9,12 +9,17 @@ RitsuLib 联机阵亡兼容补丁 1.4.0
 4. 由原房主继续多人存档。只需重启安装补丁或更改模组勾选的电脑上的游戏。
 
 生效标志
-在 %APPDATA%\SlayTheSpire2\logs\godot.log 中查找以下四条加载记录。
-[RitsuDeathCompat] 1.4.0 installed for Host/Client
-[RitsuDeathCompat] 1.4.0 local card feedback installed
-[RitsuDeathCompat] 1.4.0 host card relay installed
-[RitsuDeathCompat] 1.4.0 Steam receive timing installed
+在 %APPDATA%\SlayTheSpire2\logs\godot.log 中查找以下五条加载记录。
+[RitsuDeathCompat] 1.5.0 installed for Host/Client
+[RitsuDeathCompat] 1.5.0 local card feedback installed
+[RitsuDeathCompat] 1.5.0 host card relay installed
+[RitsuDeathCompat] 1.5.0 Steam receive timing installed
+[RitsuDeathCompat] 1.5.0 client card requests installed
 如果 RitsuLib 关闭，补丁不会接管任何方法。联机时每台电脑独立处理阵亡并发出确认。若队友的客户端卡在结算中，本机补丁无法替它完成结算。
+
+1.5.0 客户端优化
+加入房间的一方安装即可。Steam 出牌请求启用可靠快速发送，客户端入队动画缩短到 80 毫秒。保留原版确认和出牌顺序，减少三类重复队列轮询日志。使用 -log 或 --verbose 启动时保留详细日志。
+在 [RitsuDeathCompat.Net] 中，ackMs 表示本机发送出牌请求到处理对应确认的平均值/峰值，单位为毫秒。acks 为匹配成功的样本数。只计算 30 秒内能匹配的本机确认，包含网络和两端处理，不含后续动画。
 
 1.4.0 收包优化和延迟统计
 收包和分发时跳过未启用的日志格式化。保持原有网络轮询、出牌顺序和同步确认。
@@ -29,12 +34,12 @@ inboxMs 为本机收到消息后等待游戏处理的估计时间。dispatchMs �
 
 本机出牌反馈
 客户端提交出牌后，待房主确认的牌会缩小排开。可按原版规则继续出牌。缩小只表示已提交，能量、伤害、随机数和出牌顺序以原版同步为准。
-房主和客户端均减少手牌重排时的重复读取，加快手牌移动，入队动画从 350 毫秒缩短到 120 毫秒。队友无需安装本补丁。
+房主和客户端均减少手牌重排时的重复读取，加快手牌移动，入队动画从 350 毫秒缩短到房主 120 毫秒、客户端 80 毫秒。队友无需安装本补丁。
 
 阵亡兼容
 联机时，在阵亡和回合交接时保留完整回调。移牌回调只在阵亡清牌过程中切换为完整回调。
 普通出牌、抽牌和弃牌保留 RitsuLib 原有优化。单人模式保持原有逻辑。
-本补丁不修改房主确认机制或存档，无法消除网络延迟。1.4.0 已离线验证，实际画面和多机联机表现待确认。
+本补丁不修改房主确认机制或存档，无法消除网络延迟。1.5.0 已离线验证，实际画面和多机联机表现待确认。
 
 移除
 退出游戏后删除 mods\RitsuDeathCompat 文件夹，或在模组列表关闭本补丁后重启。无需更改原版 RitsuLib 或存档。

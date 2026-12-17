@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Transport;
@@ -16,7 +17,7 @@ internal static class NetworkTiming
     {
         internal INetGameService? Service;
         internal ulong Sender;
-        internal long Started, Sent;
+        internal long Started, Sent, Requested, Confirmed;
     }
 
     [ThreadStatic] private static Delivery current;
@@ -26,6 +27,26 @@ internal static class NetworkTiming
     private sealed class Session
     {
         internal readonly Dictionary<uint, Peer> Peers = new();
+        internal readonly Dictionary<(uint Card, uint? Target), long> Requests = new();
+    }
+
+    // Only store timestamps. An unmatched request is never replayed or retried.
+    internal static void Requested(INetGameService service, NetPlayCardAction play, long start)
+    {
+        if (unavailable) return;
+        var pending = Sessions.GetValue(service, static _ => new Session()).Requests;
+        if (pending.Count >= 32) pending.Clear();
+        pending[(play.card.CombatCardIndex, play.targetId)] = start;
+    }
+
+    internal static void Confirmed(NetPlayCardAction play)
+    {
+        if (current.Service == null || !Sessions.TryGetValue(current.Service, out var session) ||
+            !session.Requests.Remove((play.card.CombatCardIndex, play.targetId), out long start)) return;
+        long now = Stopwatch.GetTimestamp();
+        if (now - start > 30 * Stopwatch.Frequency) return;
+        current.Requested = start;
+        current.Confirmed = now;
     }
 
     // Called only when the host has returned from the original card broadcast.
@@ -97,7 +118,7 @@ internal static class NetworkTiming
     {
         private long nextReport = start + 10 * Stopwatch.Frequency;
         private long nextSample;
-        private Metric inbox, dispatch, reply;
+        private Metric inbox, dispatch, reply, ack;
 
         internal void Observe(INetGameService service, HSteamNetConnection connection,
             long receivedUs, Delivery sample, long ended)
@@ -105,6 +126,8 @@ internal static class NetworkTiming
             dispatch.Add(Stopwatch.GetElapsedTime(sample.Started, ended).TotalMilliseconds);
             if (sample.Sent != 0)
                 reply.Add(Stopwatch.GetElapsedTime(sample.Started, sample.Sent).TotalMilliseconds);
+            if (sample.Confirmed != 0)
+                ack.Add(Stopwatch.GetElapsedTime(sample.Requested, sample.Confirmed).TotalMilliseconds);
 
             if (ended >= nextSample && receivedUs > 0)
             {
@@ -131,10 +154,11 @@ internal static class NetworkTiming
                     var heartbeat = game?.LastReceivedTime != null && game.PingMsec > 0
                         ? game.PingMsec.ToString("F1", CultureInfo.InvariantCulture) : "n/a";
                     Log.Info($"[RitsuDeathCompat.Net] {service.Type} peer={number} steamRttMs={rtt} gameRttMs={heartbeat} " +
-                        $"inboxMs={inbox} dispatchMs={dispatch} replyMs={reply} plays={reply.Count} packets={dispatch.Count}");
+                        $"inboxMs={inbox} dispatchMs={dispatch} replyMs={reply} plays={reply.Count} packets={dispatch.Count} " +
+                        $"ackMs={ack} acks={ack.Count}");
                 }
             }
-            inbox = dispatch = reply = default;
+            inbox = dispatch = reply = ack = default;
         }
     }
 }

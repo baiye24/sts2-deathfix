@@ -111,7 +111,12 @@ internal static class ClientFeedback
         }
     }
 
-    private static double QueueSeconds(double original) => Entry.Multiplayer ? 0.12 : original;
+    private static double QueueSeconds(double original) => RunManager.Instance?.NetService?.Type switch
+    {
+        NetGameType.Client => 0.08,
+        NetGameType.Host => 0.12,
+        _ => original
+    };
 
     // Change just the position interpolation rate. The original frame clamp,
     // hitbox checks, drag targets and animation cancellation still apply.
