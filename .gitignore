@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+*.user
+*.log
+*.save
+*.dll
+*.pdb
+/*.zip
