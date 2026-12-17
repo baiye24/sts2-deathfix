@@ -14,7 +14,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
 
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 
 namespace RitsuDeathCompat;
 
@@ -69,13 +69,13 @@ public static class Entry
         if (result.Count == 0)
             Log.Warn("[RitsuDeathCompat] No matching RitsuLib dispatch optimizations found for death cleanup.");
         else
-            Log.Info("[RitsuDeathCompat] 1.5.0 installed for Host/Client. Pile fallback: death cleanup only. " +
+            Log.Info("[RitsuDeathCompat] 1.6.0 installed for Host/Client. Pile fallback: death cleanup only. " +
                      string.Join(", ", result.Select(x => x.Key + "=" + x.Value)));
 
         try
         {
             ClientFeedback.Install(new Harmony(Id));
-            Log.Info("[RitsuDeathCompat] 1.5.0 local card feedback installed.");
+            Log.Info("[RitsuDeathCompat] 1.6.0 local card feedback installed.");
         }
         catch (Exception ex)
         {
@@ -85,7 +85,7 @@ public static class Entry
         try
         {
             HostRelay.Install(new Harmony(Id));
-            Log.Info("[RitsuDeathCompat] 1.5.0 host card relay installed (Steam ReliableNoNagle).");
+            Log.Info("[RitsuDeathCompat] 1.6.0 host card relay installed (Steam ReliableNoNagle).");
         }
         catch (Exception ex)
         {
@@ -95,7 +95,7 @@ public static class Entry
         try
         {
             ReceivePath.Install(new Harmony(Id));
-            Log.Info("[RitsuDeathCompat] 1.5.0 Steam receive timing installed.");
+            Log.Info("[RitsuDeathCompat] 1.6.0 Steam receive timing installed. Hold F8 during a multiplayer run for link status.");
         }
         catch (Exception ex)
         {
@@ -105,7 +105,7 @@ public static class Entry
         try
         {
             ClientRelay.Install(new Harmony(Id));
-            Log.Info("[RitsuDeathCompat] 1.5.0 client card requests installed (Steam ReliableNoNagle).");
+            Log.Info("[RitsuDeathCompat] 1.6.0 client card requests installed (Steam ReliableNoNagle).");
         }
         catch (Exception ex)
         {

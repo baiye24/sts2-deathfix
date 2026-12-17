@@ -2,7 +2,31 @@
 
 《杀戮尖塔 2》联机阵亡兼容补丁。用于缓解启用 RitsuLib 后玩家阵亡时的回合卡死，改善本机连续出牌反馈，并减少房主广播出牌确认前的等待。**房主可单独安装，队友无需安装本补丁。**
 
-**[下载 v1.5.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.5.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+**[下载 v1.6.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.6.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+
+## v1.6.0 联机状态与线路诊断
+
+**在 Steam 联机对局中按住 F8 约 1 秒**，查看每条连接的状态。松开后自动隐藏。房主会看到各队友的连接，客户端看到自己到房主的连接。`P1` 等编号按本次会话中的连接出现顺序分配，与游戏座位无关。
+
+补丁随游戏和 RitsuLib 加载。新监测功能由本机的 Steam 联机收包触发，包含已连接的房间。在单人模式、未连接时和退出游戏后不运行网络监测。没有后台进程、独立轮询线程或额外的游戏心跳包。
+
+- 每条连接最多每秒读取一次 Steam 状态，每约 10 秒读取一次中继信息、写一行汇总。无收包时不刷新。F8 面板仅在按需显示时创建。
+- 消息回调仍沿用原版接收顺序和释放流程。保留阵亡修复和出牌请求、确认、结算机制。下列阈值用于提示，不参与游戏判定。
+
+| 日志字段 | 含义 |
+|---|---|
+| `route`、`relayPop` | `SDR` 表示有 Steam 中继节点代码，`relayed` 表示标记中继但没有节点代码，`non-relayed` 表示未标记中继，`loopback` 表示本机回环，`unknown` 表示无法确认。节点代码取自 [Steam 的当前连接信息](https://github.com/ValveSoftware/GameNetworkingSockets/blob/master/include/steam/steamnetworkingtypes.h#L600-L650)，不推断地理位置 |
+| `jitterMs` | 相邻 Steam RTT 采样差值的绝对值，显示平均值/峰值。用于估计延迟波动，无法反映每个包的变化 |
+| `sendQueueMs` | [Steam 估算的本地待发送队列时间](https://github.com/ValveSoftware/GameNetworkingSockets/blob/master/include/steam/steamnetworkingtypes.h#L681-L722)，显示平均值/峰值 |
+| `pendingPeakBytes`、`unackedPeakBytes` | 待发字节数峰值、已发送但未确认的可靠字节数峰值。后者可能随 RTT 增加 |
+| `hint` | 依据当前观测窗口给出的排查方向。高延迟、发送排队和本机停顿可能同时出现 |
+| `pingRefresh` | `none` 未请求，`fresh` 数据仍有效，`requested-or-running` 已请求或 Steam 正在测速，`unavailable` 接口不可用 |
+
+当 Steam RTT 达到 180 毫秒、抖动均值达到 30 毫秒（至少 3 次差值）或发送排队峰值达到 25 毫秒时给出相应提示。收包等待、消息处理和房主回包的峰值阈值分别为 80、50、40 毫秒。客户端确认慢无法单独证明房主处理慢。判断每秒更新，统计窗口约 10 秒，短时尖峰可能跨过采样点。
+
+**Steam 自动选路**。仅在有明确 SDR 节点、连续至少 30 秒观测到 RTT 不低于 180 毫秒、没有明显本机停顿和发送积压时，调用 [CheckPingDataUpToDate](https://partner.steamgames.com/doc/api/ISteamNetworkingUtils#CheckPingDataUpToDate) 检查 180 秒内的测速数据。过期或缺失时 Steam 可发起测量，产生少量网络流量。本机所有连接共享 10 分钟冷却。补丁不锁节点、不改系统路由、不主动断线重连。刷新不能保证换线或降低延迟。
+
+已使用游戏程序集和模拟 Steam 读数核对连接类型、节点代码、抖动、排队、共享冷却及原有同步流程。尚未实测 F8 在游戏中的显示、帧率开销和真实线路改善。
 
 ## v1.5.0 客户端出牌
 
@@ -13,7 +37,7 @@
 
 ## v1.4.0 收包优化与延迟定位
 
-Steam 收包和游戏分发消息时，先检查日志级别，省去未启用的批次、单包和消息日志格式化。保留原版网络轮询频率、收包顺序、回调和释放流程。使用现有连接采集数据，不额外发包。
+Steam 收包和游戏分发消息时，先检查日志级别，省去未启用的批次、单包和消息日志格式化。保留原版网络轮询频率、收包顺序、回调和释放流程。使用已有收包回调采集处理耗时，不新增游戏消息。
 
 在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 搜索 `[RitsuDeathCompat.Net]`。持续收包时，每条连接约 10 秒汇总一次。`Host` 或 `Client` 表示本机角色，`peer` 为本次会话中按连接出现顺序分配的临时编号。统计行不包含 Steam ID、IP 或消息内容。
 
@@ -62,14 +86,14 @@ mods/
 在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面五条记录，可分别确认阵亡兼容、出牌界面、房主端优化、收包计时和客户端请求优化已加载。
 
 ```text
-[RitsuDeathCompat] 1.5.0 installed for Host/Client
-[RitsuDeathCompat] 1.5.0 local card feedback installed
-[RitsuDeathCompat] 1.5.0 host card relay installed
-[RitsuDeathCompat] 1.5.0 Steam receive timing installed
-[RitsuDeathCompat] 1.5.0 client card requests installed
+[RitsuDeathCompat] 1.6.0 installed for Host/Client
+[RitsuDeathCompat] 1.6.0 local card feedback installed
+[RitsuDeathCompat] 1.6.0 host card relay installed
+[RitsuDeathCompat] 1.6.0 Steam receive timing installed
+[RitsuDeathCompat] 1.6.0 client card requests installed
 ```
 
-关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.4.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.4.0.zip)。
+关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.5.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.5.0.zip)。
 
 ## 阵亡兼容与验证范围
 

@@ -1,4 +1,4 @@
-RitsuLib 联机阵亡兼容补丁 1.5.0
+RitsuLib 联机阵亡兼容补丁 1.6.0
 
 适配环境为 Windows 版《杀戮尖塔 2》v0.115.0 和 RitsuLib 0.6.23。
 
@@ -10,12 +10,18 @@ RitsuLib 联机阵亡兼容补丁 1.5.0
 
 生效标志
 在 %APPDATA%\SlayTheSpire2\logs\godot.log 中查找以下五条加载记录。
-[RitsuDeathCompat] 1.5.0 installed for Host/Client
-[RitsuDeathCompat] 1.5.0 local card feedback installed
-[RitsuDeathCompat] 1.5.0 host card relay installed
-[RitsuDeathCompat] 1.5.0 Steam receive timing installed
-[RitsuDeathCompat] 1.5.0 client card requests installed
+[RitsuDeathCompat] 1.6.0 installed for Host/Client
+[RitsuDeathCompat] 1.6.0 local card feedback installed
+[RitsuDeathCompat] 1.6.0 host card relay installed
+[RitsuDeathCompat] 1.6.0 Steam receive timing installed
+[RitsuDeathCompat] 1.6.0 client card requests installed
 如果 RitsuLib 关闭，补丁不会接管任何方法。联机时每台电脑独立处理阵亡并发出确认。若队友的客户端卡在结算中，本机补丁无法替它完成结算。
+
+1.6.0 联机状态
+进入 Steam 联机对局后按住 F8 约 1 秒。可查看每条连接的类型、中继节点、Steam 延迟、心跳、抖动、发送排队和卡顿提示。松开后自动隐藏。P1 等为临时连接编号，节点未上报时显示未知。
+监测只随本机 Steam 联机收包运行，不安装后台服务。每条连接最多每秒读取一次状态，约 10 秒记录一次汇总。单人、未连接或退出游戏时不运行网络监测。
+在 godot.log 搜索 [RitsuDeathCompat.Net]。route 和 relayPop 表示路径与节点，jitterMs 和 sendQueueMs 表示延迟波动与发送排队的平均值/峰值，pendingPeakBytes 和 unackedPeakBytes 是待发、未确认的字节数峰值。hint 只表示排查方向。
+已知 SDR 节点持续高延迟至少 30 秒且没有明显本机积压时，请求 Steam 检查测速数据。仅数据过期或缺失时可能产生少量测速流量。所有连接共享 10 分钟冷却，实际线路由 Steam 选择。不强制重连，无法保证降低延迟。
 
 1.5.0 客户端优化
 加入房间的一方安装即可。Steam 出牌请求启用可靠快速发送，客户端入队动画缩短到 80 毫秒。保留原版确认和出牌顺序，减少三类重复队列轮询日志。使用 -log 或 --verbose 启动时保留详细日志。
@@ -39,7 +45,7 @@ inboxMs 为本机收到消息后等待游戏处理的估计时间。dispatchMs �
 阵亡兼容
 联机时，在阵亡和回合交接时保留完整回调。移牌回调只在阵亡清牌过程中切换为完整回调。
 普通出牌、抽牌和弃牌保留 RitsuLib 原有优化。单人模式保持原有逻辑。
-本补丁不修改房主确认机制或存档，无法消除网络延迟。1.5.0 已离线验证，实际画面和多机联机表现待确认。
+本补丁不修改房主确认机制或存档，无法消除网络延迟。1.6.0 已离线验证，实际画面和多机联机表现待确认。
 
 移除
 退出游戏后删除 mods\RitsuDeathCompat 文件夹，或在模组列表关闭本补丁后重启。无需更改原版 RitsuLib 或存档。

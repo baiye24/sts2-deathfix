@@ -98,10 +98,12 @@ internal static class NetworkTiming
         }
     }
 
-    private struct Metric
+    internal struct Metric
     {
         internal int Count;
         private double sum, peak;
+        internal readonly double Average => Count == 0 ? 0 : sum / Count;
+        internal readonly double Peak => peak;
 
         internal void Add(double ms)
         {
@@ -117,8 +119,11 @@ internal static class NetworkTiming
     private sealed class Peer(int number, long start)
     {
         private long nextReport = start + 10 * Stopwatch.Frequency;
-        private long nextSample;
+        private long nextSample, nextStatus;
         private Metric inbox, dispatch, reply, ack;
+        private readonly SteamLink link = new();
+        private SteamNetConnectionRealTimeStatus_t steam = new() { reserved = new uint[16] };
+        private SteamNetConnectionRealTimeLaneStatus_t lane = new() { reserved = new uint[10] };
 
         internal void Observe(INetGameService service, HSteamNetConnection connection,
             long receivedUs, Delivery sample, long ended)
@@ -138,26 +143,40 @@ internal static class NetworkTiming
                 double work = Stopwatch.GetElapsedTime(sample.Started).TotalMilliseconds;
                 if (ageUs >= 0) inbox.Add(Math.Max(0, ageUs / 1000d - work));
             }
+            if (ended < nextStatus) return;
+            nextStatus = ended + Stopwatch.Frequency;
+            if (!service.IsConnected || service.IsGameLoading ||
+                service.Type is not (NetGameType.Host or NetGameType.Client))
+            {
+                Pause(ended);
+                return;
+            }
+            var game = service.GetStatsForPeer(sample.Sender);
+            if (game?.RemoteIsLoading == true)
+            {
+                Pause(ended);
+                return;
+            }
+            var result = SteamNetworkingSockets.GetConnectionRealTimeStatus(connection, ref steam, 0, ref lane);
+            bool valid = result == EResult.k_EResultOK &&
+                steam.m_eState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected;
+            float heartbeat = game?.LastReceivedTime != null && game.PingMsec > 0 ? game.PingMsec : -1;
+            link.Update(connection, ended, valid, in steam, inbox, dispatch, reply, ack);
+            link.Show(number, heartbeat);
             if (ended < nextReport) return;
             nextReport = ended + 10 * Stopwatch.Frequency;
-            if (service.IsConnected && !service.IsGameLoading)
-            {
-                var game = service.GetStatsForPeer(sample.Sender);
-                if (game?.RemoteIsLoading != true)
-                {
-                    var steam = new SteamNetConnectionRealTimeStatus_t { reserved = new uint[16] };
-                    var lane = new SteamNetConnectionRealTimeLaneStatus_t { reserved = new uint[10] };
-                    var result = SteamNetworkingSockets.GetConnectionRealTimeStatus(connection, ref steam, 0, ref lane);
-                    bool valid = result == EResult.k_EResultOK &&
-                        steam.m_eState == ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected;
-                    var rtt = valid && steam.m_nPing >= 0 ? steam.m_nPing.ToString(CultureInfo.InvariantCulture) : "n/a";
-                    var heartbeat = game?.LastReceivedTime != null && game.PingMsec > 0
-                        ? game.PingMsec.ToString("F1", CultureInfo.InvariantCulture) : "n/a";
-                    Log.Info($"[RitsuDeathCompat.Net] {service.Type} peer={number} steamRttMs={rtt} gameRttMs={heartbeat} " +
-                        $"inboxMs={inbox} dispatchMs={dispatch} replyMs={reply} plays={reply.Count} packets={dispatch.Count} " +
-                        $"ackMs={ack} acks={ack.Count}");
-                }
-            }
+            var gameRtt = heartbeat > 0 ? heartbeat.ToString("F1", CultureInfo.InvariantCulture) : "n/a";
+            Log.Info($"[RitsuDeathCompat.Net] {service.Type} peer={number} steamRttMs={link.Rtt} gameRttMs={gameRtt} " +
+                $"inboxMs={inbox} dispatchMs={dispatch} replyMs={reply} plays={reply.Count} packets={dispatch.Count} " +
+                $"ackMs={ack} acks={ack.Count} {link.Summary()}");
+            link.ResetWindow();
+            inbox = dispatch = reply = ack = default;
+        }
+
+        private void Pause(long now)
+        {
+            nextReport = now + 10 * Stopwatch.Frequency;
+            link.ResetWindow(paused: true);
             inbox = dispatch = reply = ack = default;
         }
     }
