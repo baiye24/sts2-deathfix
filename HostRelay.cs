@@ -70,6 +70,7 @@ internal static class HostRelay
         try
         {
             service.SendMessage(message);
+            if (sendingCard) NetworkTiming.CardSent(service, message.playerId);
         }
         finally
         {

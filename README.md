@@ -2,7 +2,26 @@
 
 《杀戮尖塔 2》联机阵亡兼容补丁。用于缓解启用 RitsuLib 后玩家阵亡时的回合卡死，改善本机连续出牌反馈，并减少房主广播出牌确认前的等待。**房主可单独安装，队友无需安装本补丁。**
 
-**[下载 v1.3.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.3.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+**[下载 v1.4.0 安装包](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.4.0.zip)** · Windows x64 · 游戏 v0.115.0 PublicBeta · [RitsuLib 0.6.23](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)
+
+## v1.4.0 收包优化与延迟定位
+
+Steam 收包和游戏分发消息时，先检查日志级别，省去未启用的批次、单包和消息日志格式化。保留原版网络轮询频率、收包顺序、回调和释放流程。使用现有连接采集数据，不额外发包。
+
+在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 搜索 `[RitsuDeathCompat.Net]`。持续收包时，每条连接约 10 秒汇总一次。`Host` 或 `Client` 表示本机角色，`peer` 为本次会话中按连接出现顺序分配的临时编号。统计行不包含 Steam ID、IP 或消息内容。
+
+| 字段 | 如何理解 |
+| --- | --- |
+| `steamRttMs` | [Steam 报告的连接往返延迟](https://partner.steamgames.com/doc/api/ISteamNetworkingSockets#GetConnectionRealTimeStatus) |
+| `gameRttMs` | 游戏平滑后的心跳往返延迟，含网络和两端轮询、处理时间 |
+| `inboxMs` | 从 Steam 收到消息到本机开始处理的估计等待时间，每条连接每秒最多采样 4 次 |
+| `dispatchMs` | 本机处理一次收包回调的同步耗时，含该回调触发的同步工作 |
+| `replyMs` | 房主开始处理队友的请求，到本次出牌确认交给 Steam 的耗时。只统计在同一次收包回调内完成的广播，不含队友收包和画面结算 |
+| `plays`、`packets` | 本次统计中的队友出牌确认样本数、成功处理的包数 |
+
+时间单位为毫秒，后三项耗时以“平均值/峰值”显示。`n/a` 表示没有有效样本。客户端通常没有 `replyMs`。两项 RTT 都高且本机耗时低时，优先排查网络线路。`inboxMs` 经常偏高时，检查本机掉帧或主线程繁忙。`replyMs` 偏高时，重点看房主请求处理和广播耗时。
+
+两项 RTT 的采样和平滑方式不同，直接相减无法算出游戏处理时间。`replyMs` 与 `dispatchMs` 有重叠，也不能相加。单端安装无法测量对方电脑内部的耗时。
 
 ## v1.3.0 房主端出牌优化
 
@@ -33,15 +52,16 @@ mods/
     └── RitsuDeathCompat.json
 ```
 
-在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面三条记录，可分别确认阵亡兼容、出牌界面和房主端优化已加载。
+在 `%APPDATA%\SlayTheSpire2\logs\godot.log` 中搜索下面四条记录，可分别确认阵亡兼容、出牌界面、房主端优化和收包计时已加载。
 
 ```text
-[RitsuDeathCompat] 1.3.0 installed for Host/Client
-[RitsuDeathCompat] 1.3.0 local card feedback installed
-[RitsuDeathCompat] 1.3.0 host card relay installed
+[RitsuDeathCompat] 1.4.0 installed for Host/Client
+[RitsuDeathCompat] 1.4.0 local card feedback installed
+[RitsuDeathCompat] 1.4.0 host card relay installed
+[RitsuDeathCompat] 1.4.0 Steam receive timing installed
 ```
 
-关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.2.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.2.0.zip)。
+关闭 RitsuLib 时补丁不生效。卸载时退出游戏并移除 `mods/RitsuDeathCompat` 文件夹即可。需要回退时可覆盖安装 [v1.3.0](https://github.com/baiye24/sts2-deathfix/raw/refs/heads/main/downloads/RitsuDeathCompat-1.3.0.zip)。
 
 ## 阵亡兼容与验证范围
 
@@ -49,7 +69,7 @@ mods/
 
 补丁只作用于本机，无法替卡住的队友发回合确认。其他模组及游戏版本仍需满足原版联机要求。
 
-已用上述版本的游戏和 RitsuLib 程序集离线核对界面补丁和阵亡清牌逻辑。模拟三次连续出牌时，每次都先广播一次再本地入队。模拟发送失败后，下一次普通发送仍使用原有参数。模拟三人战斗中，回合等待全部三人确认后才继续。尚未实测多机 Steam 联机的延迟、画面和同步表现。
+已用上述版本的游戏和 RitsuLib 程序集离线核对界面补丁和阵亡清牌逻辑。模拟两条连接时，延迟分别统计，Steam 读数缺失时显示 `n/a`。模拟三次连续出牌时，每次都先广播一次再本地入队。模拟发送失败后，下一次普通发送仍使用原有参数。模拟三人战斗中，回合等待全部三人确认后才继续。尚未实测多机 Steam 联机的延迟、画面和同步表现。
 
 ## 从源码构建
 

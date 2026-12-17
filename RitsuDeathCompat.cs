@@ -14,7 +14,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
 
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace RitsuDeathCompat;
 
@@ -69,13 +69,13 @@ public static class Entry
         if (result.Count == 0)
             Log.Warn("[RitsuDeathCompat] No matching RitsuLib dispatch optimizations found for death cleanup.");
         else
-            Log.Info("[RitsuDeathCompat] 1.3.0 installed for Host/Client. Pile fallback: death cleanup only. " +
+            Log.Info("[RitsuDeathCompat] 1.4.0 installed for Host/Client. Pile fallback: death cleanup only. " +
                      string.Join(", ", result.Select(x => x.Key + "=" + x.Value)));
 
         try
         {
             ClientFeedback.Install(new Harmony(Id));
-            Log.Info("[RitsuDeathCompat] 1.3.0 local card feedback installed.");
+            Log.Info("[RitsuDeathCompat] 1.4.0 local card feedback installed.");
         }
         catch (Exception ex)
         {
@@ -85,11 +85,21 @@ public static class Entry
         try
         {
             HostRelay.Install(new Harmony(Id));
-            Log.Info("[RitsuDeathCompat] 1.3.0 host card relay installed (Steam ReliableNoNagle).");
+            Log.Info("[RitsuDeathCompat] 1.4.0 host card relay installed (Steam ReliableNoNagle).");
         }
         catch (Exception ex)
         {
             Log.Warn("[RitsuDeathCompat] Host card relay patch incomplete. " + ex.Message);
+        }
+
+        try
+        {
+            ReceivePath.Install(new Harmony(Id));
+            Log.Info("[RitsuDeathCompat] 1.4.0 Steam receive timing installed.");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("[RitsuDeathCompat] Receive patch incomplete. " + ex.Message);
         }
     }
 
