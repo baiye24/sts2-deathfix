@@ -1,0 +1,12 @@
+{
+  "id": "RitsuDeathCompat",
+  "name": "RitsuLib 联机阵亡兼容补丁",
+  "author": "Local",
+  "description": "联机阵亡清牌时执行完整移牌回调，普通出牌、抽牌和弃牌保留 RitsuLib 优化。可单端安装，需同时启用 RitsuLib。",
+  "version": "1.1.0",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": false,
+  "min_game_version": "0.115.0",
+  "dependencies": []
+}
